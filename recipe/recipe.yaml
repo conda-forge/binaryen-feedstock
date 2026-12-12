@@ -3,7 +3,7 @@ schema_version: 1
 
 context:
   version: "134"
-  binaryen_exes:
+  binaryen_exes: |-
     wasm-as
     wasm-ctor-eval
     wasm-dis
