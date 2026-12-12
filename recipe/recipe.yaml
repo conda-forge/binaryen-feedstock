@@ -68,8 +68,14 @@ tests:
       strict: true
       bin:
         - "{${{ binaryen_exes | split | join(',') }}}"
+      files:
+        - if: win
+          then:
+            - Library/lib/binaryen.lib
       lib:
-        - binaryen
+        - if: unix
+          then:
+            - binaryen
       include:
         - binaryen-c.h
         - wasm-delegations.def
