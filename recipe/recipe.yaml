@@ -7,11 +7,16 @@ context:
     wasm-as
     wasm-ctor-eval
     wasm-dis
+    wasm-embed
     wasm-emscripten-finalize
+    wasm-fuzz-lattices
+    wasm-fuzz-types
+    wasm-merge
     wasm-metadce
     wasm-opt
     wasm-reduce
     wasm-shell
+    wasm-split
     wasm2js
 
 package:
@@ -32,15 +37,15 @@ build:
   script:
     env:
       BINARYEN_CMAKE_ARGS:
-        -G Ninja
-        -D BUILD_SHARED_LIBS:BOOL=ON
-        -D CMAKE_BUILD_TYPE:STRING=Release
-        -D CMAKE_POSITION_INDEPENDENT_CODE:BOOL=ON
-        -D CMAKE_INSTALL_LIBDIR=lib
+        -D BUILD_SHARED_LIBS=ON
         -D BUILD_TESTS=OFF
-        -D ENABLE_WERROR=0 ${{ "-D CMAKE_MACOSX_RPATH:BOOL=ON" if osx }}
+        -D CMAKE_BUILD_TYPE=Release
+        -D CMAKE_INSTALL_LIBDIR=lib
+        -D CMAKE_POSITION_INDEPENDENT_CODE=ON
+        -D ENABLE_WERROR=0 ${{ "-D CMAKE_MACOSX_RPATH=ON" if osx }}
+        -G Ninja
     content:
-      - ${{ "mkdir -p" if unix else "md "}} build
+      - ${{ "mkdir -p" if unix else "md" }} build
       - cd build
       - if: unix
         then:
@@ -49,18 +54,16 @@ build:
             cmake \
               ${CMAKE_ARGS:+${CMAKE_ARGS}} \
               ${BINARYEN_CMAKE_ARGS:+${BINARYEN_CMAKE_ARGS}} \
-              -j ${CPU_COUNT} \
-              -D CMAKE_INSTALL_PREFIX:PATH="${PREFIX}" \
+              -D CMAKE_INSTALL_PREFIX="${PREFIX}" \
               "${SRC_DIR}"
         else:
           - |-
             cmake ^
               %CMAKE_ARGS% ^
               %BINARYEN_CMAKE_ARGS% ^
-              -j %CPU_COUNT% ^
-              -DCMAKE_INSTALL_PREFIX:PATH="%LIBRARY_PREFIX%" ^
+              -D CMAKE_INSTALL_PREFIX="%LIBRARY_PREFIX%" ^
               "%SRC_DIR%"
-      - ninja
+      - ninja -j${{ "${CPU_COUNT}" if unix else "%CPU_COUNT%" }}
       - ninja install
 
 requirements:
@@ -74,8 +77,13 @@ requirements:
 tests:
   - package_contents:
       strict: true
-      files:
-        - ${{ "Library/" if win }}bin/{${{ binaryen_exes | split | join(",") }}}${{ ".exe" if win }}
+      bin:
+        - ./{${{ binaryen_exes | split | join(",") }}}
+      lib:
+        - libbinaryen
+      include:
+        - binaryen-c.h
+        - wasm-delegations.def
   - script:
       - |-
         echo "testing {{ binaryen_exes }}" {% for exe in binaryen_exes | split -%}
