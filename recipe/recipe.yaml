@@ -38,7 +38,7 @@ build:
         -D CMAKE_POSITION_INDEPENDENT_CODE:BOOL=ON
         -D CMAKE_INSTALL_LIBDIR=lib
         -D BUILD_TESTS=OFF
-        -D ENABLE_WERROR=0 {% "-D CMAKE_MACOSX_RPATH:BOOL=ON" if osx %}
+        -D ENABLE_WERROR=0 ${{ "-D CMAKE_MACOSX_RPATH:BOOL=ON" if osx }}
 
 requirements:
   build:
