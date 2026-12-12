@@ -75,11 +75,11 @@ tests:
         - wasm-delegations.def
   - script:
       - |-
-        echo "testing {{ binaryen_exes }}" {% for exe in binaryen_exes | split -%}
+        echo "testing: ${{ binaryen_exes }}" {% for exe in binaryen_exes | split -%}
         && ${{ "which" if unix else "where" }} ${{ exe }}
-        {%- if build_platform == target_platform %} && {{ exe }} --help {% endif -%}
+        {%- if build_platform == target_platform %} && ${{ exe }} --help {% endif -%}
         {%- endfor -%}
-        && echo "ok {{ binaryen_exes }}"
+        && echo "ok: ${{ binaryen_exes }}"
 
 about:
   license: Apache-2.0
