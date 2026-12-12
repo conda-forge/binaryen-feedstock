@@ -1,0 +1,56 @@
+{% set version = "121" %}
+
+{% set binaryen_exes = [
+    "wasm-as",
+    "wasm-ctor-eval",
+    "wasm-dis",
+    "wasm-emscripten-finalize",
+    "wasm-metadce",
+    "wasm-opt",
+    "wasm-reduce",
+    "wasm-shell",
+    "wasm2js",
+] %}
+
+package:
+  name: binaryen
+  version: {{ version }}
+
+source:
+  url: https://github.com/WebAssembly/binaryen/archive/version_{{ version }}.tar.gz
+  sha256: 93f3b3d62def4aee6d09b11e6de75b955d29bc37878117e4ed30c3057a2ca4b4
+  patches:
+    # this fixes an issue where "some toolchains it is necessary to #define __STDC_FORMAT_MACROS before using macros like PRIxPTR"
+    # cf: https://github.com/tensorflow/tensorflow/issues/12998#issuecomment-329179887
+    - gcc_stdmacro.patch  # [linux]
+
+build:
+  number: 0
+
+requirements:
+  build:
+    - {{ compiler("c") }}
+    - {{ stdlib("c") }}
+    - {{ compiler("cxx") }}
+    - cmake
+    - ninja
+
+test:
+  commands:
+    {% for exe in binaryen_exes %}
+    - which {{ exe }}   # [unix]
+    - where {{ exe }}   # [win]
+    - {{ exe }} --help  # [build_platform == target_platform]
+    {% endfor %}
+
+about:
+  home: https://github.com/WebAssembly/binaryen
+  license: Apache-2.0
+  license_file: LICENSE
+  summary: Compiler infrastructure and toolchain library for WebAssembly, in C++
+
+extra:
+  recipe-maintainers:
+    - jakirkham
+    - wolfv
+    - martinRenou
