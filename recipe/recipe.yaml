@@ -39,6 +39,29 @@ build:
         -D CMAKE_INSTALL_LIBDIR=lib
         -D BUILD_TESTS=OFF
         -D ENABLE_WERROR=0 ${{ "-D CMAKE_MACOSX_RPATH:BOOL=ON" if osx }}
+    content:
+      - ${{ "mkdir -p" if unix else "md "}} build
+      - cd build
+      - if: unix
+        then:
+          - export CXXFLAGS="${CXXFLAGS} -D_LIBCPP_DISABLE_AVAILABILITY"
+          - |-
+            cmake \
+              ${CMAKE_ARGS:+${CMAKE_ARGS}} \
+              ${BINARYEN_CMAKE_ARGS:+${BINARYEN_CMAKE_ARGS}} \
+              -j ${CPU_COUNT} \
+              -D CMAKE_INSTALL_PREFIX:PATH="${PREFIX}" \
+              "${SRC_DIR}"
+        else:
+          - |-
+            cmake ^
+              %CMAKE_ARGS% ^
+              %BINARYEN_CMAKE_ARGS% ^
+              -j %CPU_COUNT% ^
+              -DCMAKE_INSTALL_PREFIX:PATH="%LIBRARY_PREFIX%" ^
+              "%SRC_DIR%"
+      - ninja
+      - ninja install
 
 requirements:
   build:
