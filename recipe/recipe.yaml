@@ -3,8 +3,7 @@ schema_version: 1
 
 context:
   version: "134"
-  binaryen_exes:
-    wasm-as
+  binaryen_exes: wasm-as
     wasm-ctor-eval
     wasm-dis
     wasm-embed
@@ -36,8 +35,7 @@ build:
   number: 0
   script:
     env:
-      BINARYEN_CMAKE_ARGS:
-        -B build
+      BINARYEN_CMAKE_ARGS: -B build
         -D BUILD_SHARED_LIBS=ON
         -D BUILD_TESTS=OFF
         -D CMAKE_BUILD_TYPE=Release
