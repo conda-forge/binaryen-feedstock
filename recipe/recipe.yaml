@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
+schema_version: 1
+
+context:
+  version: "134"
+  binaryen_exes: wasm-as
+    wasm-ctor-eval
+    wasm-dis
+    wasm-embed
+    wasm-emscripten-finalize
+    wasm-fuzz-lattices
+    wasm-fuzz-types
+    wasm-merge
+    wasm-metadce
+    wasm-opt
+    wasm-reduce
+    wasm-shell
+    wasm-split
+    wasm2js
+
+package:
+  name: binaryen
+  version: ${{ version }}
+
+source:
+  url: https://github.com/WebAssembly/binaryen/archive/version_${{ version }}.tar.gz
+  sha256: 009e0f68a5a9a688f56c78e0af1610b47cfb7439d7e2eee7791deb63c8eddbcd
+  patches:
+    # this fixes an issue where "some toolchains it is necessary to #define __STDC_FORMAT_MACROS before using macros like PRIxPTR"
+    # cf: https://github.com/tensorflow/tensorflow/issues/12998#issuecomment-329179887
+    - if: linux
+      then: gcc_stdmacro.patch
+
+build:
+  number: 0
+  script:
+    env:
+      BINARYEN_CMAKE_ARGS: -B build
+        -D BUILD_SHARED_LIBS=ON
+        -D BUILD_TESTS=OFF
+        -D CMAKE_BUILD_TYPE=Release
+        -D CMAKE_INSTALL_LIBDIR=lib
+        -D CMAKE_POSITION_INDEPENDENT_CODE=ON
+        -D ENABLE_WERROR=0 ${{ "-D CMAKE_MACOSX_RPATH=ON" if osx }}
+        -G Ninja
+    content:
+      - if: unix
+        then:
+          - export CXXFLAGS="${CXXFLAGS} -D_LIBCPP_DISABLE_AVAILABILITY"
+          - cmake ${CMAKE_ARGS} ${BINARYEN_CMAKE_ARGS}  -D CMAKE_INSTALL_PREFIX="${PREFIX}"
+        else:
+          - cmake %CMAKE_ARGS%  %BINARYEN_CMAKE_ARGS%   -D CMAKE_INSTALL_PREFIX="%LIBRARY_PREFIX%"
+      - ninja -C build -j${{ "${CPU_COUNT}" if unix else "%CPU_COUNT%" }}
+      - ninja -C build install
+
+requirements:
+  build:
+    - ${{ compiler("c") }}
+    - ${{ compiler("cxx") }}
+    - ${{ stdlib("c") }}
+    - cmake
+    - ninja
+
+tests:
+  - package_contents:
+      strict: true
+      bin:
+        - "{${{ binaryen_exes | split | join(',') }}}"
+      files:
+        - if: win
+          then:
+            - Library/lib/binaryen.lib
+      lib:
+        - if: unix
+          then:
+            - binaryen
+      include:
+        - binaryen-c.h
+        - wasm-delegations.def
+  - script:
+      - |-
+        echo "testing: ${{ binaryen_exes }}" {% for exe in binaryen_exes | split -%}
+        && ${{ "which" if unix else "where" }} ${{ exe }}
+        {%- if build_platform == target_platform %} && ${{ exe }} --help {% endif -%}
+        {%- endfor -%}
+        && echo "ok: ${{ binaryen_exes }}"
+
+about:
+  license: Apache-2.0
+  license_file: LICENSE
+  summary: Compiler infrastructure and toolchain library for WebAssembly, in C++
+  homepage: https://github.com/WebAssembly/binaryen
+
+extra:
+  recipe-maintainers:
+    - jakirkham
+    - wolfv
+    - martinRenou
+    - bollwyvl
